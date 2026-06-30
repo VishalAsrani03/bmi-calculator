@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>BMI Calculator</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --blue: #1a6cf5;
+    --teal: #0db8a0;
+    --green: #16c784;
+    --underweight: #38bdf8;
+    --normal: #16c784;
+    --overweight: #f59e0b;
+    --obese: #ef4444;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    background: linear-gradient(135deg, #0a1628 0%, #0d2a3a 40%, #0a2318 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem 1rem;
+    overflow-x: hidden;
+  }
+
+  /* Animated mesh background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 60% 50% at 20% 20%, rgba(26,108,245,.18) 0%, transparent 70%),
+      radial-gradient(ellipse 50% 60% at 80% 80%, rgba(13,184,160,.15) 0%, transparent 70%),
+      radial-gradient(ellipse 40% 40% at 60% 30%, rgba(22,199,132,.1) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .card {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 520px;
+    background: rgba(255,255,255,.04);
+    border: 1px solid rgba(255,255,255,.08);
+    border-radius: 28px;
+    padding: 2.5rem 2.5rem 2rem;
+    backdrop-filter: blur(20px);
+    box-shadow: 0 32px 80px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.1);
+  }
+
+  /* Header */
+  .header { text-align: center; margin-bottom: 2rem; }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: linear-gradient(90deg, rgba(26,108,245,.25), rgba(13,184,160,.25));
+    border: 1px solid rgba(13,184,160,.3);
+    border-radius: 100px;
+    padding: 5px 14px;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: #6ee7d4;
+    margin-bottom: .9rem;
+  }
+
+  .badge::before { content: '⚡'; font-size: 12px; }
+
+  h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(1.9rem, 5vw, 2.5rem);
+    font-weight: 800;
+    color: #fff;
+    line-height: 1.1;
+    letter-spacing: -.02em;
+  }
+
+  h1 span {
+    background: linear-gradient(90deg, #1a6cf5, #0db8a0, #16c784);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .subtitle {
+    margin-top: .5rem;
+    font-size: 14px;
+    color: rgba(255,255,255,.4);
+    font-weight: 300;
+  }
+
+  /* Unit toggle */
+  .unit-toggle {
+    display: flex;
+    background: rgba(255,255,255,.06);
+    border: 1px solid rgba(255,255,255,.08);
+    border-radius: 12px;
+    padding: 4px;
+    margin-bottom: 1.8rem;
+    width: fit-content;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .unit-btn {
+    padding: 7px 22px;
+    border: none;
+    border-radius: 9px;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    background: transparent;
+    color: rgba(255,255,255,.45);
+    transition: all .25s ease;
+  }
+
+  .unit-btn.active {
+    background: linear-gradient(135deg, #1a6cf5, #0db8a0);
+    color: #fff;
+    box-shadow: 0 4px 16px rgba(26,108,245,.35);
+  }
+
+  /* Sliders section */
+  .sliders { display: flex; flex-direction: column; gap: 1.5rem; margin-bottom: 1.8rem; }
+
+  .slider-group label {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: .7rem;
+  }
+
+  .slider-label {
+    font-size: 13px;
+    font-weight: 500;
+    color: rgba(255,255,255,.55);
+    text-transform: uppercase;
+    letter-spacing: .08em;
+  }
+
+  .slider-val {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #fff;
+    transition: color .2s;
+  }
+
+  .slider-val .unit-text {
+    font-family: 'DM Sans', sans-serif;
+    font-size: .75rem;
+    font-weight: 400;
+    color: rgba(255,255,255,.35);
+    margin-left: 3px;
+  }
+
+  /* Custom slider */
+  input[type=range] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 5px;
+    border-radius: 100px;
+    outline: none;
+    cursor: pointer;
+    transition: height .15s;
+  }
+
+  input[type=range]:hover { height: 7px; }
+
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #1a6cf5, #0db8a0);
+    box-shadow: 0 0 0 4px rgba(26,108,245,.25), 0 4px 12px rgba(0,0,0,.4);
+    cursor: pointer;
+    transition: transform .15s, box-shadow .15s;
+  }
+
+  input[type=range]::-webkit-slider-thumb:hover {
+    transform: scale(1.2);
+    box-shadow: 0 0 0 6px rgba(26,108,245,.2), 0 6px 18px rgba(0,0,0,.4);
+  }
+
+  input[type=range]::-moz-range-thumb {
+    width: 22px; height: 22px;
+    border: none;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #1a6cf5, #0db8a0);
+    cursor: pointer;
+  }
+
+  .range-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: rgba(255,255,255,.2);
+    margin-top: 5px;
+    padding: 0 2px;
+  }
+
+  /* BMI Result */
+  .result-card {
+    border-radius: 20px;
+    padding: 1.6rem;
+    margin-bottom: 1.5rem;
+    position: relative;
+    overflow: hidden;
+    transition: all .4s ease;
+    border: 1px solid transparent;
+  }
+
+  .result-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    opacity: .12;
+    transition: opacity .4s;
+  }
+
+  .result-card.underweight { background: rgba(56,189,248,.1); border-color: rgba(56,189,248,.25); }
+  .result-card.underweight::before { background: #38bdf8; }
+  .result-card.normal        { background: rgba(22,199,132,.1); border-color: rgba(22,199,132,.25); }
+  .result-card.normal::before { background: #16c784; }
+  .result-card.overweight    { background: rgba(245,158,11,.1); border-color: rgba(245,158,11,.25); }
+  .result-card.overweight::before { background: #f59e0b; }
+  .result-card.obese         { background: rgba(239,68,68,.1);  border-color: rgba(239,68,68,.25); }
+  .result-card.obese::before { background: #ef4444; }
+
+  .result-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1rem;
+  }
+
+  .bmi-number {
+    font-family: 'Syne', sans-serif;
+    font-size: 3.5rem;
+    font-weight: 800;
+    line-height: 1;
+    transition: color .3s;
+  }
+
+  .bmi-category {
+    text-align: right;
+  }
+
+  .category-pill {
+    display: inline-block;
+    padding: 5px 14px;
+    border-radius: 100px;
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 4px;
+    transition: background .3s, color .3s;
+  }
+
+  .underweight .category-pill { background: rgba(56,189,248,.2); color: #38bdf8; }
+  .normal      .category-pill { background: rgba(22,199,132,.2); color: #16c784; }
+  .overweight  .category-pill { background: rgba(245,158,11,.2); color: #f59e0b; }
+  .obese       .category-pill { background: rgba(239,68,68,.2);  color: #ef4444; }
+
+  .underweight .bmi-number { color: #38bdf8; }
+  .normal      .bmi-number { color: #16c784; }
+  .overweight  .bmi-number { color: #f59e0b; }
+  .obese       .bmi-number { color: #ef4444; }
+
+  .category-range {
+    font-size: 11px;
+    color: rgba(255,255,255,.35);
+  }
+
+  /* BMI scale bar */
+  .scale-wrap { margin-bottom: .75rem; }
+
+  .scale-bar {
+    height: 6px;
+    border-radius: 100px;
+    background: linear-gradient(90deg, #38bdf8 0%, #16c784 30%, #f59e0b 65%, #ef4444 100%);
+    position: relative;
+    margin-bottom: 4px;
+  }
+
+  .scale-marker {
+    position: absolute;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: 14px;
+    height: 14px;
+    background: #fff;
+    border-radius: 50%;
+    box-shadow: 0 2px 8px rgba(0,0,0,.5);
+    transition: left .4s cubic-bezier(.34,1.56,.64,1);
+  }
+
+  .scale-ticks {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    color: rgba(255,255,255,.25);
+  }
+
+  /* Tips */
+  .tips-section { margin-top: .9rem; }
+
+  .tips-title {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,.3);
+    margin-bottom: .6rem;
+  }
+
+  .tips-list { display: flex; flex-direction: column; gap: 6px; }
+
+  .tip-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    font-size: 13px;
+    color: rgba(255,255,255,.65);
+    line-height: 1.4;
+  }
+
+  .tip-icon { flex-shrink: 0; font-size: 14px; margin-top: 1px; }
+
+  /* Footer note */
+  .footer-note {
+    text-align: center;
+    font-size: 11px;
+    color: rgba(255,255,255,.2);
+    margin-top: 1.2rem;
+    line-height: 1.5;
+  }
+
+  /* Share button */
+  .share-btn {
+    display: block;
+    width: 100%;
+    margin-top: 1rem;
+    padding: 12px 20px;
+    border: 1px solid rgba(255,255,255,.12);
+    border-radius: 12px;
+    background: linear-gradient(135deg, rgba(26,108,245,.18), rgba(13,184,160,.18));
+    color: #fff;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all .25s ease;
+  }
+
+  .share-btn:hover {
+    background: linear-gradient(135deg, rgba(26,108,245,.3), rgba(13,184,160,.3));
+    transform: translateY(-1px);
+  }
+
+  .share-btn.copied {
+    background: linear-gradient(135deg, rgba(22,199,132,.3), rgba(13,184,160,.3));
+    border-color: rgba(22,199,132,.4);
+  }
+
+  /* Responsive */
+  @media (max-width: 480px) {
+    .card { padding: 2rem 1.5rem 1.5rem; }
+    .bmi-number { font-size: 2.8rem; }
+  }
+</style>
+</head>
+<body>
+<div class="card">
+
+  <div class="header">
+    <div class="badge">Smart Health Tool</div>
+    <h1>BMI <span>Calculator</span></h1>
+    <p class="subtitle">Instant body mass index with personalized insights</p>
+  </div>
+
+  <!-- Unit toggle -->
+  <div class="unit-toggle">
+    <button class="unit-btn active" onclick="setUnit('metric')">Metric</button>
+    <button class="unit-btn" onclick="setUnit('imperial')">Imperial</button>
+  </div>
+
+  <!-- Sliders -->
+  <div class="sliders">
+    <div class="slider-group">
+      <label>
+        <span class="slider-label">Height</span>
+        <span class="slider-val" id="height-display">170<span class="unit-text" id="h-unit">cm</span></span>
+      </label>
+      <input type="range" id="height-slider" min="100" max="220" value="170" oninput="update()"/>
+      <div class="range-labels"><span id="h-min">100 cm</span><span id="h-max">220 cm</span></div>
+    </div>
+
+    <div class="slider-group">
+      <label>
+        <span class="slider-label">Weight</span>
+        <span class="slider-val" id="weight-display">70<span class="unit-text" id="w-unit">kg</span></span>
+      </label>
+      <input type="range" id="weight-slider" min="30" max="200" value="70" oninput="update()"/>
+      <div class="range-labels"><span id="w-min">30 kg</span><span id="w-max">200 kg</span></div>
+    </div>
+  </div>
+
+  <!-- Result card -->
+  <div class="result-card normal" id="result-card">
+    <div class="result-top">
+      <div>
+        <div class="bmi-number" id="bmi-number">24.2</div>
+        <div style="font-size:12px;color:rgba(255,255,255,.3);margin-top:4px">Body Mass Index</div>
+      </div>
+      <div class="bmi-category">
+        <div class="category-pill" id="category-pill">Normal</div>
+        <div class="category-range" id="category-range">BMI 18.5 – 24.9</div>
+      </div>
+    </div>
+
+    <div class="scale-wrap">
+      <div class="scale-bar">
+        <div class="scale-marker" id="scale-marker"></div>
+      </div>
+      <div class="scale-ticks">
+        <span>15</span><span>18.5</span><span>25</span><span>30</span><span>40</span>
+      </div>
+    </div>
+
+    <div class="tips-section">
+      <div class="tips-title">💡 Your tips</div>
+      <div class="tips-list" id="tips-list"></div>
+    </div>
+  </div>
+
+  <button class="share-btn" id="share-btn" onclick="shareResult()">📋 Share Result</button>
+
+  <p class="footer-note">BMI is a screening tool, not a diagnostic measure.<br>Consult a healthcare professional for medical advice.</p>
+</div>
+
+<script>
+  let unit = 'metric';
+
+  const TIPS = {
+    underweight: [
+      { icon: '🥗', text: 'Increase calorie intake with nutrient-dense foods like nuts, avocados, and whole grains.' },
+      { icon: '🏋️', text: 'Try strength training 3× per week to build lean muscle mass.' },
+      { icon: '🩺', text: 'Consult a doctor to rule out underlying health conditions.' }
+    ],
+    normal: [
+      { icon: '✅', text: 'Great work! Maintain your healthy weight with balanced meals and regular activity.' },
+      { icon: '🚴', text: 'Aim for 150 min of moderate aerobic activity per week.' },
+      { icon: '💧', text: 'Stay hydrated — drink at least 8 glasses of water daily.' }
+    ],
+    overweight: [
+      { icon: '🥦', text: 'Focus on whole foods, lean proteins, and reduce processed sugar intake.' },
+      { icon: '👟', text: 'Start with 30-minute daily walks — consistency beats intensity.' },
+      { icon: '😴', text: 'Prioritize 7–9 hours of sleep; poor sleep drives weight gain.' }
+    ],
+    obese: [
+      { icon: '🩺', text: 'Speak with a healthcare professional for a personalised plan.' },
+      { icon: '🍽️', text: 'Track meals with an app — awareness is the first step to change.' },
+      { icon: '🏊', text: 'Low-impact exercises like swimming or cycling protect your joints.' }
+    ]
+  };
+
+  const CATEGORIES = {
+    underweight: { label: 'Underweight', range: 'BMI < 18.5',      cls: 'underweight' },
+    normal:      { label: 'Normal',      range: 'BMI 18.5 – 24.9', cls: 'normal'      },
+    overweight:  { label: 'Overweight',  range: 'BMI 25 – 29.9',   cls: 'overweight'  },
+    obese:       { label: 'Obese',       range: 'BMI ≥ 30',         cls: 'obese'       }
+  };
+
+  function getCategory(bmi) {
+    if (bmi < 18.5) return 'underweight';
+    if (bmi < 25)   return 'normal';
+    if (bmi < 30)   return 'overweight';
+    return 'obese';
+  }
+
+  function markerPos(bmi) {
+    // Map BMI 15–40 → 0–100%
+    const clamped = Math.max(15, Math.min(40, bmi));
+    return ((clamped - 15) / 25) * 100;
+  }
+
+  function update() {
+    const hs = document.getElementById('height-slider');
+    const ws = document.getElementById('weight-slider');
+
+    let hVal = parseFloat(hs.value);
+    let wVal = parseFloat(ws.value);
+
+    // Display
+    if (unit === 'metric') {
+      document.getElementById('height-display').innerHTML = `${hVal}<span class="unit-text">cm</span>`;
+      document.getElementById('weight-display').innerHTML = `${wVal}<span class="unit-text">kg</span>`;
+    } else {
+      const totalIn = Math.round(hVal); // slider value is inches in imperial
+      const ft = Math.floor(totalIn / 12);
+      const inch = totalIn % 12;
+      document.getElementById('height-display').innerHTML = `${ft}<span class="unit-text">ft</span>&nbsp;${inch}<span class="unit-text">in</span>`;
+      document.getElementById('weight-display').innerHTML = `${wVal}<span class="unit-text">lbs</span>`;
+    }
+
+    // Calculate BMI always in metric
+    let hM, wKg;
+    if (unit === 'metric') {
+      hM = hVal / 100;
+      wKg = wVal;
+    } else {
+      hM = hVal * 0.0254;   // inches to meters
+      wKg = wVal * 0.453592; // lbs to kg
+    }
+
+    const bmi = wKg / (hM * hM);
+    const bmiStr = bmi.toFixed(1);
+    const cat = getCategory(bmi);
+    const catInfo = CATEGORIES[cat];
+
+    // Update UI
+    document.getElementById('bmi-number').textContent = bmiStr;
+    document.getElementById('category-pill').textContent = catInfo.label;
+    document.getElementById('category-range').textContent = catInfo.range;
+
+    const card = document.getElementById('result-card');
+    card.className = 'result-card ' + catInfo.cls;
+
+    document.getElementById('scale-marker').style.left = markerPos(bmi) + '%';
+
+    // Update slider track gradient
+    updateTrack(hs);
+    updateTrack(ws);
+
+    // Tips
+    const tipList = document.getElementById('tips-list');
+    tipList.innerHTML = TIPS[cat].map(t =>
+      `<div class="tip-item"><span class="tip-icon">${t.icon}</span><span>${t.text}</span></div>`
+    ).join('');
+
+    // Reset share button state when values change
+    const shareBtn = document.getElementById('share-btn');
+    if (shareBtn) {
+      shareBtn.classList.remove('copied');
+      shareBtn.textContent = '📋 Share Result';
+    }
+  }
+
+  function updateTrack(slider) {
+    const pct = ((slider.value - slider.min) / (slider.max - slider.min)) * 100;
+    slider.style.background = `linear-gradient(90deg, #1a6cf5 0%, #0db8a0 ${pct}%, rgba(255,255,255,.1) ${pct}%)`;
+  }
+
+  function setUnit(u) {
+    if (unit === u) return;
+    unit = u;
+
+    document.querySelectorAll('.unit-btn').forEach(b => b.classList.remove('active'));
+    event.target.classList.add('active');
+
+    const hs = document.getElementById('height-slider');
+    const ws = document.getElementById('weight-slider');
+    const hMin = document.getElementById('h-min');
+    const hMax = document.getElementById('h-max');
+    const wMin = document.getElementById('w-min');
+    const wMax = document.getElementById('w-max');
+    const hUnit = document.getElementById('h-unit');
+    const wUnit = document.getElementById('w-unit');
+
+    if (u === 'metric') {
+      hs.min = 100; hs.max = 220; hs.value = Math.round(hs.value * 2.54);
+      ws.min = 30;  ws.max = 200; ws.value = Math.round(ws.value * 0.453592);
+      hMin.textContent = '100 cm'; hMax.textContent = '220 cm';
+      wMin.textContent = '30 kg';  wMax.textContent = '200 kg';
+    } else {
+      hs.min = 48; hs.max = 87; hs.value = Math.round(hs.value / 2.54);
+      ws.min = 66; ws.max = 440; ws.value = Math.round(ws.value / 0.453592);
+      hMin.textContent = "4'0\""; hMax.textContent = "7'3\"";
+      wMin.textContent = '66 lbs'; wMax.textContent = '440 lbs';
+    }
+
+    update();
+  }
+
+  function shareResult() {
+    const bmi = document.getElementById('bmi-number').textContent;
+    const category = document.getElementById('category-pill').textContent;
+    const range = document.getElementById('category-range').textContent;
+    const heightText = document.getElementById('height-display').textContent;
+    const weightText = document.getElementById('weight-display').textContent;
+
+    const text = `My BMI is ${bmi} (${category}, ${range})\nHeight: ${heightText} | Weight: ${weightText}`;
+
+    const shareBtn = document.getElementById('share-btn');
+
+    function showCopied() {
+      shareBtn.classList.add('copied');
+      shareBtn.textContent = '✅ Copied!';
+      setTimeout(() => {
+        shareBtn.classList.remove('copied');
+        shareBtn.textContent = '📋 Share Result';
+      }, 2000);
+    }
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(showCopied).catch(() => {
+        fallbackCopy(text, showCopied);
+      });
+    } else {
+      fallbackCopy(text, showCopied);
+    }
+  }
+
+  function fallbackCopy(text, onSuccess) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    try {
+      document.execCommand('copy');
+      onSuccess();
+    } catch (e) {
+      console.error('Copy failed', e);
+    }
+    document.body.removeChild(ta);
+  }
+
+  // Init
+  update();
+</script>
+</body>
+</html>
